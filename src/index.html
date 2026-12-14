@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: file:; style-src 'self'; script-src 'self'; media-src 'self' file:" />
+  <title>PurrClip</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../assets/icon.png" alt="PurrClip icon" />
+        <div>
+          <h1>PurrClip</h1>
+          <p>Game clips</p>
+        </div>
+      </div>
+
+      <nav>
+        <button class="nav-item active" data-view="home"><span class="dot"></span>Home</button>
+        <button class="nav-item" data-view="clips"><span class="dot"></span>Clips</button>
+        <button class="nav-item" data-view="settings"><span class="dot"></span>Settings</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <p id="sideHotkey">Super+F10</p>
+        <p class="muted small">Save clip</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="view active" id="view-home">
+        <header class="view-head">
+          <h2>Game clips</h2>
+          <p class="muted">The last seconds are always ready. Press the save key to keep them.</p>
+        </header>
+
+        <div class="hero">
+          <div class="rec">
+            <span class="rec-dot" id="recDot"></span>
+            <p class="rec-text" id="recText">Replay buffer is off</p>
+          </div>
+          <h3>The last <span id="heroSeconds">30</span> seconds, always saved.</h3>
+          <p>PurrClip records your screen in the background and keeps the newest part in memory. When something good happens, save it to a file. Nothing goes to the cloud.</p>
+          <div class="hero-actions">
+            <button class="btn primary" id="saveNow">Save clip now</button>
+            <button class="btn ghost" id="toggleBuffer">Start buffer</button>
+            <button class="btn ghost" id="goClips">Open clips</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <p class="label">Clips</p>
+            <p class="stat" id="statCount">0</p>
+          </div>
+          <div class="card">
+            <p class="label">On disk</p>
+            <p class="stat" id="statSize">0 MB</p>
+          </div>
+          <div class="card">
+            <p class="label">Save key</p>
+            <p class="stat small-stat" id="statKey">Super+F10</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <p class="label">Recent clips</p>
+            <button class="link" id="goClips2">See all</button>
+          </div>
+          <div class="mini-feed" id="recentList"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-clips">
+        <header class="view-head row">
+          <div>
+            <h2>Clips</h2>
+            <p class="muted" id="clipsSub">No clips yet.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn ghost" id="openFolder">Open folder</button>
+            <button class="btn primary" id="saveClipBtn">Save clip</button>
+          </div>
+        </header>
+
+        <input class="search" id="search" type="search" placeholder="Search clips..." autocomplete="off" />
+
+        <div class="feed" id="feed"></div>
+        <p class="empty" id="feedEmpty">No clips yet. Turn the buffer on, then press your save key.</p>
+      </section>
+
+      <section class="view" id="view-settings">
+        <header class="view-head">
+          <h2>Settings</h2>
+          <p class="muted">Replay buffer, clips folder, keybinds.</p>
+        </header>
+
+        <div class="card form">
+          <div class="field">
+            <label for="saveFolder">Clip folder</label>
+            <div class="inline">
+              <input id="saveFolder" type="text" spellcheck="false" />
+              <button class="btn ghost small" id="browseFolder">Browse</button>
+            </div>
+            <p class="hint">New clips are saved here.</p>
+          </div>
+
+          <div class="field">
+            <label for="clipSeconds">Replay length (seconds)</label>
+            <input id="clipSeconds" type="number" min="5" max="300" step="5" />
+            <p class="hint">How far back a clip can reach. Longer uses more memory.</p>
+          </div>
+
+          <div class="field">
+            <label for="fps">Frame rate</label>
+            <select id="fps">
+              <option value="30">30 fps</option>
+              <option value="60">60 fps</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="monitor">Screen to record</label>
+            <select id="monitor"></select>
+            <p class="hint">Use the screen your game runs on.</p>
+          </div>
+
+          <div class="field switch-row">
+            <div>
+              <label for="audio">Record audio</label>
+              <p class="hint">Takes the sound from your desktop.</p>
+            </div>
+            <input id="audio" type="checkbox" class="switch" />
+          </div>
+
+          <div class="field switch-row">
+            <div>
+              <label for="startOnLaunch">Start the buffer when PurrClip opens</label>
+              <p class="hint">Recording starts right away.</p>
+            </div>
+            <input id="startOnLaunch" type="checkbox" class="switch" />
+          </div>
+
+          <button class="btn primary" id="saveSettings">Save settings</button>
+          <p class="hint status" id="settingsStatus"></p>
+        </div>
+
+        <div class="card form">
+          <div class="field">
+            <label for="saveShortcut">Save clip key</label>
+            <div class="inline">
+              <input id="saveShortcut" type="text" spellcheck="false" />
+              <button class="btn primary small" id="saveSaveKey">Save</button>
+            </div>
+            <p class="hint">Example: Super+F10. Leave empty to turn it off.</p>
+            <p class="hint status" id="saveKeyStatus"></p>
+          </div>
+
+          <div class="field">
+            <label for="toggleShortcut">Show window key</label>
+            <div class="inline">
+              <input id="toggleShortcut" type="text" spellcheck="false" />
+              <button class="btn primary small" id="saveToggleKey">Save</button>
+            </div>
+            <p class="hint">Example: Super+V.</p>
+            <p class="hint status" id="toggleKeyStatus"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="label">About</p>
+          <p class="muted small" id="about">PurrClip</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="player" id="player" hidden>
+    <div class="player-box">
+      <div class="player-head">
+        <p id="playerTitle">Clip</p>
+        <div class="player-actions">
+          <button class="icon-btn" id="playerFolder">Folder</button>
+          <button class="icon-btn" id="playerClose">Close</button>
+        </div>
+      </div>
+      <video id="playerVideo" controls playsinline></video>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>

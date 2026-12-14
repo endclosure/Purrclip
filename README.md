@@ -1,0 +1,75 @@
+# PurrClip
+
+Game clips for Linux, like Medal.tv but open and local. A replay buffer records your
+screen in the background. Press one key and the last 30 seconds become a clip file.
+
+Dark pastel theme. No cloud, no account, no upload.
+
+## What it does
+
+- **Replay buffer** - `gpu-screen-recorder` keeps the last N seconds in memory.
+- **Save key** - press `Super+F10` and the clip lands in `~/Videos/PurrClip`.
+- **Clip feed** - a grid of clips with thumbnails, length, size and time.
+- **Player** - watch a clip in the app, or open it in your video player.
+- **Settings** - clip length, frame rate, screen, audio, folder and keys.
+
+## Requirements
+
+| Program | Why |
+| --- | --- |
+| `gpu-screen-recorder` | records the screen and keeps the replay buffer |
+| `ffmpeg` | makes the clip thumbnails |
+| Node.js and npm | runs the app (Electron) |
+
+On Arch:
+
+```bash
+sudo pacman -S gpu-screen-recorder ffmpeg nodejs npm
+```
+
+## Install as an app
+
+```bash
+./install.sh
+```
+
+The script copies the app to `~/.local/share/purrclip`, adds a launcher, an icon and
+a menu entry. After that PurrClip shows up in your app menu, in your app launcher
+search and in your file searcher. Start it with `purrclip`.
+
+To remove it:
+
+```bash
+./install.sh --uninstall
+```
+
+## Run from the source folder
+
+```bash
+npm install
+npm start
+```
+
+## Pages
+
+- **Home** - buffer state, clip count, disk use, save key, recent clips.
+- **Clips** - the feed. Play, open the folder or delete a clip.
+- **Settings** - buffer and keybinds.
+
+## Default keys
+
+| Action | Key |
+| --- | --- |
+| Save the last seconds as a clip | `Super+F10` |
+| Show or hide the window | `Super+V` |
+| Go to Home / Clips / Settings | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` |
+| Close the player or hide the window | `Esc` |
+
+Change both keys on the Settings page.
+
+## Where files are stored
+
+- Clips: `~/Videos/PurrClip` (change it in Settings)
+- Settings and thumbnails: `~/.config/PurrClip`
+
+Delete a clip in the app and it goes to the trash.

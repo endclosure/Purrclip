@@ -1,0 +1,15 @@
+{
+  "name": "purrclip",
+  "productName": "PurrClip",
+  "version": "1.0.0",
+  "description": "Game clip recorder for Linux with a replay buffer and a clip feed.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
