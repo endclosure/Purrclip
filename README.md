@@ -59,6 +59,35 @@ When you run the one line install, remove it with:
 curl -fsSL https://raw.githubusercontent.com/endclosure/Purrclip/main/install.sh | bash -s -- --uninstall
 ```
 
+## Keep it open
+
+PurrClip keeps running when you close the window. A message tells you this the
+first time. The save key and the show window key still work. Use the tray menu,
+or `purrclip --quit`, to stop it for real.
+
+When a clip is saved, a message with the PurrClip logo and **Clip saved** shows
+at the top of the window. If the window is hidden, you get a desktop
+notification instead.
+
+## Commands
+
+```bash
+purrclip           # start or show the window
+purrclip --show    # show the window
+purrclip --hide    # hide the window, keep the buffer on
+purrclip --save    # save a clip now
+purrclip --quit    # stop the app
+purrclip --update  # install the newest version from GitHub
+```
+
+These commands talk to the running copy, so you can use them in a desktop key
+bind, for example in Hyprland:
+
+```
+bind = SUPER, minus, exec, purrclip --show
+bind = SUPER, F10, exec, purrclip --save
+```
+
 ## Update the app
 
 ```bash

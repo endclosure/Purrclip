@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, Tray, Menu, nativeImage, shell, dialog } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, Tray, Menu, nativeImage, shell, dialog, Notification } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -18,7 +18,7 @@ function defaultSettings() {
     monitor: '',
     audio: true,
     saveShortcut: 'Super+F10',
-    toggleShortcut: 'Super+V',
+    toggleShortcut: 'Super+-',
     startOnLaunch: true
   };
 }
@@ -26,6 +26,8 @@ function defaultSettings() {
 let settings = defaultSettings();
 let win = null;
 let tray = null;
+let lastKeys = { saveOk: true, toggleOk: true };
+let saidStillRunning = false;
 let recorder = null;
 let recorderError = '';
 let saving = false;
@@ -37,6 +39,66 @@ function loadSettings() {
     settings = { ...defaultSettings(), ...raw };
   } catch {
     settings = defaultSettings();
+  }
+  if (settings.toggleShortcut === 'Super+V') settings.toggleShortcut = 'Super+-';
+}
+
+function showWindow() {
+  if (!win || win.isDestroyed()) return;
+  win.show();
+  win.focus();
+}
+
+function hideWindow() {
+  if (win && !win.isDestroyed()) win.hide();
+}
+
+function toggleWindow() {
+  if (win && win.isVisible() && win.isFocused()) hideWindow();
+  else showWindow();
+}
+
+function notify(title, body) {
+  try {
+    if (!Notification.isSupported()) return;
+    const note = new Notification({ title, body, icon: ICON, silent: true });
+    note.on('click', () => showWindow());
+    note.show();
+  } catch (err) {
+    console.error('Could not show the notification:', err.message);
+  }
+}
+
+function handleArgs(argv) {
+  const args = argv.slice(1);
+  if (args.includes('--save')) saveClip();
+  else if (args.includes('--show')) showWindow();
+  else if (args.includes('--hide')) hideWindow();
+  else if (args.includes('--quit')) {
+    app.isQuitting = true;
+    app.quit();
+  }
+}
+
+function notifySaved(file) {
+  if (win && win.isVisible() && win.isFocused()) return;
+  try {
+    if (!Notification.isSupported()) return;
+    const note = new Notification({
+      title: 'PurrClip',
+      body: 'Clip saved',
+      icon: ICON,
+      silent: true
+    });
+    note.on('click', () => {
+      if (win && !win.isDestroyed()) {
+        win.show();
+        win.focus();
+      }
+    });
+    note.show();
+  } catch (err) {
+    console.error('Could not show the notification:', err.message);
   }
 }
 
@@ -201,7 +263,8 @@ async function saveClip() {
         const file = path.join(settings.saveFolder, added[0]);
         await waitUntilStable(file);
         broadcast();
-        send('toast', 'Clip saved');
+        send('clip:saved', { title: path.basename(file), file });
+        notifySaved(file);
         return { ok: true, file };
       }
     }
@@ -308,6 +371,10 @@ function createWindow() {
     if (!app.isQuitting) {
       e.preventDefault();
       win.hide();
+      if (!saidStillRunning) {
+        saidStillRunning = true;
+        notify('PurrClip', `Still running in the background. Press ${settings.toggleShortcut} to open it.`);
+      }
     }
   });
 
@@ -324,7 +391,7 @@ function createTray() {
   tray.setToolTip('PurrClip');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Save clip now', click: () => saveClip() },
-    { label: 'Show window', click: () => { win.show(); win.focus(); } },
+    { label: 'Show window', click: () => showWindow() },
     { label: 'Open clips folder', click: () => shell.openPath(settings.saveFolder) },
     { type: 'separator' },
     {
@@ -335,10 +402,7 @@ function createTray() {
       }
     }
   ]));
-  tray.on('click', () => {
-    if (win.isVisible() && win.isFocused()) win.hide();
-    else { win.show(); win.focus(); }
-  });
+  tray.on('click', () => toggleWindow());
 }
 
 function registerShortcuts() {
@@ -353,25 +417,36 @@ function registerShortcuts() {
   }
   if (settings.toggleShortcut) {
     try {
-      result.toggleOk = globalShortcut.register(settings.toggleShortcut, () => {
-        if (win.isVisible() && win.isFocused()) win.hide();
-        else { win.show(); win.focus(); }
-      });
+      result.toggleOk = globalShortcut.register(settings.toggleShortcut, () => toggleWindow());
     } catch {
       result.toggleOk = false;
     }
   }
+  lastKeys = result;
+  if (!result.saveOk) console.warn('The save key is taken by another app:', settings.saveShortcut);
+  if (!result.toggleOk) console.warn('The show window key is taken by another app:', settings.toggleShortcut);
   return result;
 }
 
-app.whenReady().then(async () => {
-  loadSettings();
-  createWindow();
-  createTray();
-  const keys = registerShortcuts();
-  if (!keys.saveOk) console.warn('Save key is taken by another app:', settings.saveShortcut);
-  if (settings.startOnLaunch) startBuffer();
-});
+app.commandLine.appendSwitch('enable-features', 'GlobalShortcutsPortal');
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, argv) => handleArgs(argv));
+
+  app.whenReady().then(async () => {
+    loadSettings();
+    createWindow();
+    createTray();
+    const keys = registerShortcuts();
+    if (!keys.saveOk) console.warn('Save key did not register:', settings.saveShortcut);
+    if (!keys.toggleOk) console.warn('Show window key did not register:', settings.toggleShortcut);
+    broadcast();
+    if (settings.startOnLaunch) startBuffer();
+    if (process.argv.includes('--save')) setTimeout(() => saveClip(), 2500);
+  });
+}
 
 app.on('window-all-closed', () => {});
 
@@ -465,7 +540,8 @@ ipcMain.handle('app:info', () => ({
   version: app.getVersion(),
   electron: process.versions.electron,
   platform: process.platform,
-  clipFolder: settings.saveFolder
+  clipFolder: settings.saveFolder,
+  keys: lastKeys
 }));
 
 ipcMain.handle('app:hide', () => {

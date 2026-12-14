@@ -33,6 +33,14 @@ function fmtDuration(seconds) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+let bannerTimer;
+function showSavedBanner() {
+  const banner = $('#saveBanner');
+  banner.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => banner.classList.remove('show'), 3600);
+}
+
 let toastTimer;
 function toast(message) {
   const el = $('#toast');
@@ -329,7 +337,6 @@ async function saveClipNow() {
   const res = await window.api.saveClip();
   button.disabled = false;
   if (res.ok) {
-    toast('Clip saved');
     await refresh();
   } else {
     toast(res.error || 'Could not save a clip');
@@ -388,11 +395,26 @@ function init() {
   };
 
   $('#saveSaveKey').onclick = async () => {
-    await saveSettings({ saveShortcut: $('#saveShortcut').value.trim() }, $('#saveKeyStatus'), 'Key saved.');
+    const res = await saveSettings(
+      { saveShortcut: $('#saveShortcut').value.trim() },
+      $('#saveKeyStatus'),
+      'Key saved.'
+    );
+    if (res.keys.saveOk === false) {
+      $('#saveKeyStatus').textContent = 'This desktop does not allow this key. Try another one, such as F9.';
+    }
   };
 
   $('#saveToggleKey').onclick = async () => {
-    await saveSettings({ toggleShortcut: $('#toggleShortcut').value.trim() }, $('#toggleKeyStatus'), 'Key saved.');
+    const res = await saveSettings(
+      { toggleShortcut: $('#toggleShortcut').value.trim() },
+      $('#toggleKeyStatus'),
+      'Key saved.'
+    );
+    if (res.keys.toggleOk === false) {
+      $('#toggleKeyStatus').textContent =
+        'This desktop does not allow this key. Try F9 or Super+F9, or add a desktop key that runs purrclip --show.';
+    }
   };
 
   $('#playerClose').onclick = closePlayer;
@@ -425,6 +447,10 @@ function init() {
     renderStatus();
   });
   window.api.onToast((message) => toast(message));
+  window.api.onClipSaved(() => {
+    showSavedBanner();
+    refresh();
+  });
 
   Promise.all([
     window.api.getSettings(),
@@ -441,6 +467,12 @@ function init() {
     $('#about').textContent =
       `PurrClip ${info.version}, Electron ${info.electron}, ${info.platform}\n` +
       `Clips folder: ${info.clipFolder}`;
+    const broken = [];
+    if (info.keys.saveOk === false) broken.push(`save key ${settings.saveShortcut}`);
+    if (info.keys.toggleOk === false) broken.push(`show window key ${settings.toggleShortcut}`);
+    $('#keysState').textContent = broken.length
+      ? `This desktop does not allow: ${broken.join(' and ')}. Pick another key or add a desktop key that runs purrclip --show.`
+      : '';
   });
 
   refresh();

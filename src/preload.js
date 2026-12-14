@@ -28,6 +28,11 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('buffer:status', handler);
     return () => ipcRenderer.removeListener('buffer:status', handler);
   },
+  onClipSaved: (cb) => {
+    const handler = (_e, clip) => cb(clip);
+    ipcRenderer.on('clip:saved', handler);
+    return () => ipcRenderer.removeListener('clip:saved', handler);
+  },
   onToast: (cb) => {
     const handler = (_e, message) => cb(message);
     ipcRenderer.on('toast', handler);
