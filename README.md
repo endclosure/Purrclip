@@ -81,12 +81,23 @@ purrclip --update  # install the newest version from GitHub
 ```
 
 These commands talk to the running copy, so you can use them in a desktop key
-bind, for example in Hyprland:
+bind. This is the best way to use the keys on Wayland, because the window keys
+of the app only work while another app of the same kind has the focus.
+
+On Hyprland, this one command adds both keys for you:
+
+```bash
+./install.sh --hyprland-keys
+```
+
+It writes `~/.config/hypr/purrclip.conf` with:
 
 ```
-bind = SUPER, minus, exec, purrclip --show
 bind = SUPER, F10, exec, purrclip --save
+bind = SUPER, minus, exec, purrclip --show
 ```
+
+and it adds a `source` line to `~/.config/hypr/hyprland.conf`.
 
 ## Update the app
 

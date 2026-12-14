@@ -44,6 +44,22 @@ if [ "${1:-}" = "--uninstall" ] || [ "${1:-}" = "-u" ]; then
   exit 0
 fi
 
+if [ "${1:-}" = "--hyprland-keys" ]; then
+  HYPR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+  [ -d "$HYPR_DIR" ] || fail "No Hyprland config folder at $HYPR_DIR."
+  cat > "$HYPR_DIR/purrclip.conf" <<EOF
+bind = SUPER, F10, exec, $BIN_DIR/$SLUG --save
+bind = SUPER, minus, exec, $BIN_DIR/$SLUG --show
+EOF
+  if ! grep -q "purrclip.conf" "$HYPR_DIR/hyprland.conf" 2>/dev/null; then
+    printf '\nsource = %s/purrclip.conf\n' "$HYPR_DIR" >> "$HYPR_DIR/hyprland.conf"
+  fi
+  if command -v hyprctl >/dev/null 2>&1; then hyprctl reload >/dev/null 2>&1 || true; fi
+  say "Added Super+F10 (save a clip) and Super+minus (show the window) to Hyprland."
+  say "They are in $HYPR_DIR/purrclip.conf."
+  exit 0
+fi
+
 if [ ! -f "$SRC/src/main.js" ]; then
   command -v git >/dev/null 2>&1 || fail "git is needed to download PurrClip. Install git first."
   TMP_DIR="$(mktemp -d)"
@@ -128,6 +144,7 @@ say "Done. PurrClip is in your app menu and in your file searcher."
 say "Clips go to $APP_DIR/clips"
 say "Start it with: purrclip"
 say "Update it later with: purrclip --update"
+say "On Hyprland, run ./install.sh --hyprland-keys to make the keys work in every app."
 if ! printf '%s' "$PATH" | grep -q "$BIN_DIR"; then
   say "Add $BIN_DIR to your PATH to run the purrclip command."
 fi
