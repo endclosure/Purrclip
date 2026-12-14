@@ -30,12 +30,16 @@ refresh_menus() {
 }
 
 if [ "${1:-}" = "--uninstall" ] || [ "${1:-}" = "-u" ]; then
+  if [ -d "$APP_DIR/clips" ] && [ -n "$(ls -A "$APP_DIR/clips" 2>/dev/null)" ]; then
+    mkdir -p "$HOME/purrclip-clips"
+    cp -a "$APP_DIR/clips/." "$HOME/purrclip-clips/"
+    say "Your clips were copied to $HOME/purrclip-clips"
+  fi
   rm -rf "$APP_DIR"
   rm -f "$BIN_DIR/$SLUG" "$APPS_DIR/$SLUG.desktop" "$PIXMAPS_DIR/$SLUG.png"
   rm -f "$ICONS_DIR"/*/apps/"$SLUG".png
   refresh_menus
   say "PurrClip removed from the app menu."
-  say "Your clips were inside $APP_DIR/clips and are gone with it."
   exit 0
 fi
 
