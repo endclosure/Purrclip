@@ -405,6 +405,84 @@ function createTray() {
   tray.on('click', () => toggleWindow());
 }
 
+const HYPR_KEYS = {
+  '-': 'minus',
+  '=': 'equal',
+  ',': 'comma',
+  '.': 'period',
+  '/': 'slash',
+  ';': 'semicolon',
+  "'": 'apostrophe',
+  '[': 'bracketleft',
+  ']': 'bracketright',
+  '\\': 'backslash',
+  '`': 'grave'
+};
+
+function hyprParts(combo) {
+  const names = { Super: 'SUPER', Control: 'CTRL', Alt: 'ALT', Shift: 'SHIFT' };
+  const parts = String(combo || '').split('+').filter(Boolean);
+  if (!parts.length) return null;
+  const key = parts[parts.length - 1];
+  const mods = parts.slice(0, -1).map((part) => names[part] || part);
+  return { mods: mods.join(' '), key: HYPR_KEYS[key] || key };
+}
+
+function hyprBin() {
+  return path.join(app.getPath('home'), '.local', 'bin', 'purrclip');
+}
+
+function hyprLuaBlock() {
+  const bin = hyprBin();
+  const lines = ['-- PurrClip'];
+  for (const [combo, flag] of [[settings.saveShortcut, '--save'], [settings.toggleShortcut, '--show']]) {
+    const parts = hyprParts(combo);
+    if (!parts) continue;
+    const comboText = parts.mods ? `${parts.mods} + ${parts.key}` : parts.key;
+    lines.push('hl.bind(');
+    lines.push(`    "${comboText}",`);
+    lines.push(`    hl.dsp.exec_cmd("${bin} ${flag}")`);
+    lines.push(')');
+  }
+  return lines.join('\n') + '\n';
+}
+
+async function writeHyprlandKeys() {
+  const configHome = process.env.XDG_CONFIG_HOME || path.join(app.getPath('home'), '.config');
+  const hyprDir = path.join(configHome, 'hypr');
+  if (!fs.existsSync(hyprDir)) return false;
+  const luaFile = path.join(hyprDir, 'hyprland', 'keybindings.lua');
+  const bin = hyprBin();
+  try {
+    if (fs.existsSync(luaFile)) {
+      let text = fs.readFileSync(luaFile, 'utf8');
+      const cut = text.indexOf('-- PurrClip');
+      if (cut >= 0) text = `${text.slice(0, cut).trimEnd()}\n`;
+      fs.writeFileSync(luaFile, `${text}\n${hyprLuaBlock()}`);
+      await run('hyprctl', ['reload']);
+      return true;
+    }
+    const save = hyprParts(settings.saveShortcut);
+    const show = hyprParts(settings.toggleShortcut);
+    if (!save || !show) return false;
+    const lines = [
+      `bind = ${save.mods.replace(/ /g, '_')}, ${save.key}, exec, ${bin} --save`,
+      `bind = ${show.mods.replace(/ /g, '_')}, ${show.key}, exec, ${bin} --show`
+    ];
+    const conf = path.join(hyprDir, 'purrclip.conf');
+    fs.writeFileSync(conf, `${lines.join('\n')}\n`);
+    const mainConf = path.join(hyprDir, 'hyprland.conf');
+    if (fs.existsSync(mainConf) && !fs.readFileSync(mainConf, 'utf8').includes('purrclip.conf')) {
+      fs.appendFileSync(mainConf, `\nsource = ${conf}\n`);
+    }
+    await run('hyprctl', ['reload']);
+    return true;
+  } catch (err) {
+    console.error('Could not write the desktop keys:', err.message);
+    return false;
+  }
+}
+
 function registerShortcuts() {
   globalShortcut.unregisterAll();
   const result = { saveOk: true, toggleOk: true };
@@ -445,6 +523,7 @@ if (!app.requestSingleInstanceLock()) {
     broadcast();
     if (settings.startOnLaunch) startBuffer();
     if (process.argv.includes('--save')) setTimeout(() => saveClip(), 2500);
+    writeHyprlandKeys();
   });
 }
 
@@ -526,6 +605,7 @@ ipcMain.handle('settings:set', async (_e, patch) => {
   let keys = { saveOk: true, toggleOk: true };
   if (next.saveShortcut !== prev.saveShortcut || next.toggleShortcut !== prev.toggleShortcut) {
     keys = registerShortcuts();
+    await writeHyprlandKeys();
   }
   if (recorderChanged && recorder) {
     stopBuffer();

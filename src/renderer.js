@@ -104,7 +104,7 @@ function comboFromEvent(e) {
   return { parts, key };
 }
 
-function listenForKeys(input, statusEl) {
+function listenForKeys(input, statusEl, onApply) {
   input.addEventListener('focus', () => {
     input.classList.add('listening');
     statusEl.textContent = 'Press the keys you want.';
@@ -127,7 +127,7 @@ function listenForKeys(input, statusEl) {
 
     if (e.code === 'Backspace') {
       input.value = '';
-      statusEl.textContent = 'Cleared. Press Save to turn this key off.';
+      onApply('');
       return;
     }
 
@@ -142,9 +142,7 @@ function listenForKeys(input, statusEl) {
       return;
     }
     input.value = [...parts, key].join('+');
-    statusEl.textContent = parts.length
-      ? 'Press Save to use this key.'
-      : 'Press Save to use this key. One letter alone can stop typing in other apps.';
+    onApply(input.value);
   });
 }
 
@@ -369,8 +367,21 @@ function init() {
     renderClips();
   });
 
-  listenForKeys($('#saveShortcut'), $('#saveKeyStatus'));
-  listenForKeys($('#toggleShortcut'), $('#toggleKeyStatus'));
+  const applyKey = (field, statusEl, okText, failText) => async (value) => {
+    const res = await saveSettings({ [field]: value }, statusEl, okText);
+    if (res.keys.saveOk === false || res.keys.toggleOk === false) statusEl.textContent = failText;
+  };
+
+  listenForKeys(
+    $('#saveShortcut'),
+    $('#saveKeyStatus'),
+    applyKey('saveShortcut', $('#saveKeyStatus'), 'Save key saved.', 'Saved, but this desktop blocks this key. Try F9.')
+  );
+  listenForKeys(
+    $('#toggleShortcut'),
+    $('#toggleKeyStatus'),
+    applyKey('toggleShortcut', $('#toggleKeyStatus'), 'Show window key saved.', 'Saved, but this desktop blocks this key. Try F9.')
+  );
 
   $('#browseFolder').onclick = async () => {
     const folder = await window.api.chooseFolder();
@@ -392,29 +403,6 @@ function init() {
     );
     renderSettings();
     await refresh();
-  };
-
-  $('#saveSaveKey').onclick = async () => {
-    const res = await saveSettings(
-      { saveShortcut: $('#saveShortcut').value.trim() },
-      $('#saveKeyStatus'),
-      'Key saved.'
-    );
-    if (res.keys.saveOk === false) {
-      $('#saveKeyStatus').textContent = 'This desktop does not allow this key. Try another one, such as F9.';
-    }
-  };
-
-  $('#saveToggleKey').onclick = async () => {
-    const res = await saveSettings(
-      { toggleShortcut: $('#toggleShortcut').value.trim() },
-      $('#toggleKeyStatus'),
-      'Key saved.'
-    );
-    if (res.keys.toggleOk === false) {
-      $('#toggleKeyStatus').textContent =
-        'This desktop does not allow this key. Try F9 or Super+F9, or add a desktop key that runs purrclip --show.';
-    }
   };
 
   $('#playerClose').onclick = closePlayer;

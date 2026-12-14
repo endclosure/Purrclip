@@ -131,8 +131,12 @@ npm start
 | Close the player or hide the window | `Esc` |
 
 To change a key, open Settings and click the key box. The box shows the keys you
-press. You can use a single key, such as `F9`, or a key with Super, Control or
-Alt. Press Backspace alone to clear the box, then press Save.
+press and saves them at once. You can use a single key, such as `F9`, or a key
+with Super, Control or Alt. Press Backspace alone to clear the box.
+
+When your desktop is Hyprland, PurrClip also writes the new keys into
+`~/.config/hypr/hyprland/keybindings.lua` and reloads Hyprland, so your key
+works in games too.
 
 ## Where files are stored
 
