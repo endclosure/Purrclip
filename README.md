@@ -91,7 +91,8 @@ npm start
 | Close the player or hide the window | `Esc` |
 
 To change a key, open Settings and click the key box. The box shows the keys you
-press. Press Backspace alone to clear it, then press Save.
+press. You can use a single key, such as `F9`, or a key with Super, Control or
+Alt. Press Backspace alone to clear the box, then press Save.
 
 ## Where files are stored
 

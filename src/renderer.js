@@ -133,12 +133,10 @@ function listenForKeys(input, statusEl) {
       statusEl.textContent = 'This key does not work. Try another one.';
       return;
     }
-    if (!parts.length) {
-      statusEl.textContent = 'Hold Super, Control or Alt and press a key.';
-      return;
-    }
     input.value = [...parts, key].join('+');
-    statusEl.textContent = 'Press Save to use this key.';
+    statusEl.textContent = parts.length
+      ? 'Press Save to use this key.'
+      : 'Press Save to use this key. One letter alone can stop typing in other apps.';
   });
 }
 
