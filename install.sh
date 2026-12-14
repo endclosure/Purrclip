@@ -47,6 +47,30 @@ fi
 if [ "${1:-}" = "--hyprland-keys" ]; then
   HYPR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
   [ -d "$HYPR_DIR" ] || fail "No Hyprland config folder at $HYPR_DIR."
+  LUA_FILE="$HYPR_DIR/hyprland/keybindings.lua"
+  if [ -f "$LUA_FILE" ]; then
+    if grep -q "$SLUG --save" "$LUA_FILE"; then
+      say "The PurrClip keys are already in $LUA_FILE."
+      exit 0
+    fi
+    cp "$LUA_FILE" "$LUA_FILE.backup-$SLUG"
+    cat >> "$LUA_FILE" <<EOF
+
+-- PurrClip
+hl.bind(
+    "SUPER + F10",
+    hl.dsp.exec_cmd("$BIN_DIR/$SLUG --save")
+)
+
+hl.bind(
+    "SUPER + minus",
+    hl.dsp.exec_cmd("$BIN_DIR/$SLUG --show")
+)
+EOF
+    say "Added Super+F10 (save a clip) and Super+minus (show the window) to $LUA_FILE."
+    say "Log out and back in to use them. The old file is saved as $LUA_FILE.backup-$SLUG."
+    exit 0
+  fi
   cat > "$HYPR_DIR/purrclip.conf" <<EOF
 bind = SUPER, F10, exec, $BIN_DIR/$SLUG --save
 bind = SUPER, minus, exec, $BIN_DIR/$SLUG --show
