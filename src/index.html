@@ -18,9 +18,9 @@
       </div>
 
       <nav>
-        <button class="nav-item active" data-view="home"><span class="dot"></span>Home</button>
-        <button class="nav-item" data-view="clips"><span class="dot"></span>Clips</button>
-        <button class="nav-item" data-view="settings"><span class="dot"></span>Settings</button>
+        <button class="nav-item active" data-view="home">Home</button>
+        <button class="nav-item" data-view="clips">Clips</button>
+        <button class="nav-item" data-view="settings">Settings</button>
       </nav>
 
       <div class="sidebar-foot">
@@ -38,7 +38,7 @@
 
         <div class="hero">
           <div class="rec">
-            <span class="rec-dot" id="recDot"></span>
+            <span class="rec-tag" id="recDot">OFF</span>
             <p class="rec-text" id="recText">Replay buffer is off</p>
           </div>
           <h3>The last <span id="heroSeconds">30</span> seconds, always saved.</h3>
@@ -152,20 +152,20 @@
           <div class="field">
             <label for="saveShortcut">Save clip key</label>
             <div class="inline">
-              <input id="saveShortcut" type="text" spellcheck="false" />
+              <input id="saveShortcut" class="key-input" type="text" spellcheck="false" readonly placeholder="Click, then press a key" />
               <button class="btn primary small" id="saveSaveKey">Save</button>
             </div>
-            <p class="hint">Example: Super+F10. Leave empty to turn it off.</p>
+            <p class="hint">Click the box, then press the keys you want. Press Backspace alone to clear it.</p>
             <p class="hint status" id="saveKeyStatus"></p>
           </div>
 
           <div class="field">
             <label for="toggleShortcut">Show window key</label>
             <div class="inline">
-              <input id="toggleShortcut" type="text" spellcheck="false" />
+              <input id="toggleShortcut" class="key-input" type="text" spellcheck="false" readonly placeholder="Click, then press a key" />
               <button class="btn primary small" id="saveToggleKey">Save</button>
             </div>
-            <p class="hint">Example: Super+V.</p>
+            <p class="hint">Click the box, then press the keys you want. Press Backspace alone to clear it.</p>
             <p class="hint status" id="toggleKeyStatus"></p>
           </div>
         </div>

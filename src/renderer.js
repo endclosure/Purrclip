@@ -69,6 +69,79 @@ function closePlayer() {
 
 const playerVideo = () => $('#playerVideo');
 
+const CODE_KEYS = {
+  Space: 'Space', Enter: 'Return', Escape: 'Esc', Backspace: 'Backspace', Tab: 'Tab',
+  Delete: 'Delete', Insert: 'Insert', Home: 'Home', End: 'End', PageUp: 'PageUp',
+  PageDown: 'PageDown', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+  Minus: '-', Equal: '=', Slash: '/', Backslash: '\\', Comma: ',', Period: '.',
+  Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Backquote: '`'
+};
+
+const MODIFIER_CODES = new Set([
+  'MetaLeft', 'MetaRight', 'ControlLeft', 'ControlRight',
+  'AltLeft', 'AltRight', 'ShiftLeft', 'ShiftRight'
+]);
+
+function comboFromEvent(e) {
+  const parts = [];
+  if (e.metaKey) parts.push('Super');
+  if (e.ctrlKey) parts.push('Control');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  let key = '';
+  if (/^Key[A-Z]$/.test(e.code)) key = e.code.slice(3);
+  else if (/^Digit[0-9]$/.test(e.code)) key = e.code.slice(5);
+  else if (/^F[0-9]{1,2}$/.test(e.code)) key = e.code;
+  else if (CODE_KEYS[e.code]) key = CODE_KEYS[e.code];
+  return { parts, key };
+}
+
+function listenForKeys(input, statusEl) {
+  input.addEventListener('focus', () => {
+    input.classList.add('listening');
+    statusEl.textContent = 'Press the keys you want.';
+  });
+
+  input.addEventListener('blur', () => {
+    input.classList.remove('listening');
+    statusEl.textContent = '';
+  });
+
+  input.addEventListener('keydown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (MODIFIER_CODES.has(e.code)) {
+      const { parts } = comboFromEvent(e);
+      statusEl.textContent = parts.length ? `${parts.join('+')} + a key` : 'Press the keys you want.';
+      return;
+    }
+
+    if (e.code === 'Backspace') {
+      input.value = '';
+      statusEl.textContent = 'Cleared. Press Save to turn this key off.';
+      return;
+    }
+
+    if (e.code === 'Escape') {
+      input.blur();
+      return;
+    }
+
+    const { parts, key } = comboFromEvent(e);
+    if (!key) {
+      statusEl.textContent = 'This key does not work. Try another one.';
+      return;
+    }
+    if (!parts.length) {
+      statusEl.textContent = 'Hold Super, Control or Alt and press a key.';
+      return;
+    }
+    input.value = [...parts, key].join('+');
+    statusEl.textContent = 'Press Save to use this key.';
+  });
+}
+
 function buildCard(clip) {
   const card = document.createElement('article');
   card.className = 'clip-card';
@@ -89,7 +162,8 @@ function buildCard(clip) {
 
   const play = document.createElement('button');
   play.className = 'play-btn';
-  play.textContent = 'Play';
+  play.title = 'Play';
+  play.setAttribute('aria-label', 'Play clip');
   play.onclick = (e) => {
     e.stopPropagation();
     openPlayer(clip);
@@ -112,7 +186,7 @@ function buildCard(clip) {
 
   const meta = document.createElement('p');
   meta.className = 'clip-meta';
-  meta.textContent = `${timeAgo(clip.time)} · ${fmtSize(clip.size)}`;
+  meta.textContent = `${timeAgo(clip.time)}, ${fmtSize(clip.size)}`;
 
   const actions = document.createElement('div');
   actions.className = 'clip-actions';
@@ -191,14 +265,15 @@ function renderClips() {
 }
 
 function renderStatus() {
-  const dot = $('#recDot');
+  const tag = $('#recDot');
   const text = $('#recText');
   const button = $('#toggleBuffer');
-  dot.classList.toggle('on', status.running);
+  tag.classList.toggle('on', status.running);
+  tag.textContent = status.running ? 'REC' : 'OFF';
   if (status.running) {
-    text.textContent = `Buffer on · last ${settings.clipSeconds || 30} s · ${settings.fps || 60} fps`;
+    text.textContent = `Buffer on. Last ${settings.clipSeconds || 30} seconds. ${settings.fps || 60} fps.`;
   } else {
-    text.textContent = status.error ? `Buffer off · ${status.error}` : 'Replay buffer is off';
+    text.textContent = status.error ? `Buffer off. ${status.error}` : 'Replay buffer is off';
   }
   button.textContent = status.running ? 'Stop buffer' : 'Start buffer';
   document.body.classList.toggle('recording', status.running);
@@ -289,6 +364,9 @@ function init() {
     renderClips();
   });
 
+  listenForKeys($('#saveShortcut'), $('#saveKeyStatus'));
+  listenForKeys($('#toggleShortcut'), $('#toggleKeyStatus'));
+
   $('#browseFolder').onclick = async () => {
     const folder = await window.api.chooseFolder();
     if (folder) $('#saveFolder').value = folder;
@@ -363,7 +441,7 @@ function init() {
     renderStatus();
     renderHome();
     $('#about').textContent =
-      `PurrClip ${info.version} · Electron ${info.electron} · ${info.platform}\n` +
+      `PurrClip ${info.version}, Electron ${info.electron}, ${info.platform}\n` +
       `Clips folder: ${info.clipFolder}`;
   });
 

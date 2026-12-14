@@ -3,6 +3,7 @@ set -euo pipefail
 
 SLUG="purrclip"
 REPO_URL="https://github.com/endclosure/Purrclip.git"
+REPO_URL_RAW="https://raw.githubusercontent.com/endclosure/Purrclip/main"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" 2>/dev/null && pwd || pwd)"
 SHARE="${XDG_DATA_HOME:-$HOME/.local/share}"
 APPS_DIR="$SHARE/applications"
@@ -96,6 +97,10 @@ cp -f "$SRC/assets/icon.png" "$PIXMAPS_DIR/$SLUG.png"
 
 cat > "$BIN_DIR/$SLUG" <<EOF
 #!/usr/bin/env bash
+if [ "\${1:-}" = "--update" ]; then
+  echo "Updating PurrClip from GitHub"
+  exec bash -c 'curl -fsSL $REPO_URL_RAW/install.sh | bash'
+fi
 exec "$APP_DIR/node_modules/.bin/electron" "$APP_DIR" --no-sandbox "\$@"
 EOF
 chmod +x "$BIN_DIR/$SLUG"
@@ -122,6 +127,7 @@ refresh_menus
 say "Done. PurrClip is in your app menu and in your file searcher."
 say "Clips go to $APP_DIR/clips"
 say "Start it with: purrclip"
+say "Update it later with: purrclip --update"
 if ! printf '%s' "$PATH" | grep -q "$BIN_DIR"; then
   say "Add $BIN_DIR to your PATH to run the purrclip command."
 fi

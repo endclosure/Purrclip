@@ -8,7 +8,7 @@ Dark pastel theme. No cloud, no account, no upload.
 ## What it does
 
 - **Replay buffer** - `gpu-screen-recorder` keeps the last N seconds in memory.
-- **Save key** - press `Super+F10` and the clip lands in `~/Videos/PurrClip`.
+- **Save key** - press `Super+F10` and the clip lands in the `clips` folder.
 - **Clip feed** - a grid of clips with thumbnails, length, size and time.
 - **Player** - watch a clip in the app, or open it in your video player.
 - **Settings** - clip length, frame rate, screen, audio, folder and keys.
@@ -59,6 +59,15 @@ When you run the one line install, remove it with:
 curl -fsSL https://raw.githubusercontent.com/endclosure/Purrclip/main/install.sh | bash -s -- --uninstall
 ```
 
+## Update the app
+
+```bash
+purrclip --update
+```
+
+The command downloads the newest version from GitHub and installs it over the
+old one. Your clips and your settings stay where they are.
+
 ## Run from the source folder
 
 ```bash
@@ -81,7 +90,8 @@ npm start
 | Go to Home / Clips / Settings | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` |
 | Close the player or hide the window | `Esc` |
 
-Change both keys on the Settings page.
+To change a key, open Settings and click the key box. The box shows the keys you
+press. Press Backspace alone to clear it, then press Save.
 
 ## Where files are stored
 
