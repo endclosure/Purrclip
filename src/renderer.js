@@ -119,7 +119,8 @@ function buildCard(clip) {
 
   const folderBtn = document.createElement('button');
   folderBtn.className = 'icon-btn';
-  folderBtn.textContent = 'Folder';
+  folderBtn.textContent = 'Show file location';
+  folderBtn.title = clip.path;
   folderBtn.onclick = () => window.api.revealClip(clip.path);
 
   const delBtn = document.createElement('button');

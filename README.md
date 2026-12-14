@@ -27,20 +27,36 @@ On Arch:
 sudo pacman -S gpu-screen-recorder ffmpeg nodejs npm
 ```
 
-## Install as an app
+## Install from the repo
+
+One line, no download step:
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/endclosure/Purrclip/main/install.sh | bash
+```
+
+Or clone it and run the script yourself:
+
+```bash
+git clone https://github.com/endclosure/Purrclip.git
+cd Purrclip
 ./install.sh
 ```
 
-The script copies the app to `~/.local/share/purrclip`, adds a launcher, an icon and
-a menu entry. After that PurrClip shows up in your app menu, in your app launcher
+Both ways copy the app to `~/.local/share/purrclip`, add a launcher, an icon and a
+menu entry. After that PurrClip shows up in your app menu, in your app launcher
 search and in your file searcher. Start it with `purrclip`.
 
 To remove it:
 
 ```bash
 ./install.sh --uninstall
+```
+
+When you run the one line install, remove it with:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/endclosure/Purrclip/main/install.sh | bash -s -- --uninstall
 ```
 
 ## Run from the source folder
@@ -69,7 +85,12 @@ Change both keys on the Settings page.
 
 ## Where files are stored
 
-- Clips: `~/Videos/PurrClip` (change it in Settings)
+- Clips: the `clips` folder in the app directory. For an install from the script that
+  is `~/.local/share/purrclip/clips`. For `npm start` it is `clips` in the repo.
+  You can pick another folder in Settings.
 - Settings and thumbnails: `~/.config/PurrClip`
+
+In the Clips feed, each clip has a **Show file location** button. It opens the
+folder that holds the clip, with the file already selected.
 
 Delete a clip in the app and it goes to the trash.

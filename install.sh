@@ -2,15 +2,23 @@
 set -euo pipefail
 
 SLUG="purrclip"
-SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_URL="https://github.com/endclosure/Purrclip.git"
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" 2>/dev/null && pwd || pwd)"
 SHARE="${XDG_DATA_HOME:-$HOME/.local/share}"
 APPS_DIR="$SHARE/applications"
 ICONS_DIR="$SHARE/icons/hicolor"
 PIXMAPS_DIR="$SHARE/pixmaps"
 BIN_DIR="$HOME/.local/bin"
 APP_DIR="$SHARE/$SLUG"
+TMP_DIR=""
 
 say() { printf '%s\n' "$*"; }
+fail() { say "$*"; exit 1; }
+
+cleanup() {
+  if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then rm -rf "$TMP_DIR"; fi
+}
+trap cleanup EXIT
 
 refresh_menus() {
   if command -v update-desktop-database >/dev/null 2>&1; then
@@ -27,13 +35,20 @@ if [ "${1:-}" = "--uninstall" ] || [ "${1:-}" = "-u" ]; then
   rm -f "$ICONS_DIR"/*/apps/"$SLUG".png
   refresh_menus
   say "PurrClip removed from the app menu."
-  say "Your clips are still in ~/.config/PurrClip"
+  say "Your clips were inside $APP_DIR/clips and are gone with it."
   exit 0
 fi
 
+if [ ! -f "$SRC/src/main.js" ]; then
+  command -v git >/dev/null 2>&1 || fail "git is needed to download PurrClip. Install git first."
+  TMP_DIR="$(mktemp -d)"
+  say "Downloading PurrClip from GitHub"
+  git clone --depth 1 "$REPO_URL" "$TMP_DIR/purrclip" >/dev/null 2>&1 || fail "Could not download PurrClip from GitHub."
+  SRC="$TMP_DIR/purrclip"
+fi
+
 if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-  say "Node.js and npm are needed. Install them first, for example: sudo pacman -S nodejs npm"
-  exit 1
+  fail "Node.js and npm are needed. Install them first, for example: sudo pacman -S nodejs npm"
 fi
 
 if ! command -v gpu-screen-recorder >/dev/null 2>&1; then
@@ -52,6 +67,8 @@ rm -rf "$APP_DIR/src" "$APP_DIR/assets"
 cp -a "$SRC/src" "$SRC/assets" "$SRC/package.json" "$APP_DIR/"
 if [ -f "$SRC/package-lock.json" ]; then cp -f "$SRC/package-lock.json" "$APP_DIR/"; fi
 if [ -f "$SRC/README.md" ]; then cp -f "$SRC/README.md" "$APP_DIR/"; fi
+if [ -f "$SRC/install.sh" ]; then cp -f "$SRC/install.sh" "$APP_DIR/"; fi
+mkdir -p "$APP_DIR/clips"
 
 if [ -d "$SRC/node_modules/electron/dist" ]; then
   say "Copying Electron"
@@ -66,8 +83,7 @@ elif [ ! -d "$APP_DIR/node_modules/electron/dist" ]; then
 fi
 
 if [ ! -x "$APP_DIR/node_modules/.bin/electron" ]; then
-  say "Electron is missing. Run npm install in $SRC and try again."
-  exit 1
+  fail "Electron is missing. Run npm install in the source folder and try again."
 fi
 
 cp -f "$SRC/assets/icon.png" "$ICONS_DIR/512x512/apps/$SLUG.png"
@@ -85,14 +101,14 @@ cat > "$APPS_DIR/$SLUG.desktop" <<EOF
 Type=Application
 Version=1.0
 Name=PurrClip
-GenericName=Clipboard History
-Comment=Clipboard history for Linux
+GenericName=Game Clip Recorder
+Comment=Save clips of your games on Linux
 Exec=$BIN_DIR/$SLUG
 TryExec=$BIN_DIR/$SLUG
 Icon=$SLUG
 Terminal=false
 Categories=Utility;
-Keywords=clipboard;paste;history;copy;
+Keywords=clip;game;record;replay;capture;
 StartupNotify=false
 StartupWMClass=PurrClip
 EOF
@@ -100,6 +116,7 @@ EOF
 refresh_menus
 
 say "Done. PurrClip is in your app menu and in your file searcher."
+say "Clips go to $APP_DIR/clips"
 say "Start it with: purrclip"
 if ! printf '%s' "$PATH" | grep -q "$BIN_DIR"; then
   say "Add $BIN_DIR to your PATH to run the purrclip command."

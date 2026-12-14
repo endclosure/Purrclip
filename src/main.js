@@ -12,7 +12,7 @@ const RECORDER = 'gpu-screen-recorder';
 
 function defaultSettings() {
   return {
-    saveFolder: path.join(app.getPath('home'), 'Videos', 'PurrClip'),
+    saveFolder: path.join(__dirname, '..', 'clips'),
     clipSeconds: 30,
     fps: 60,
     monitor: '',
@@ -404,6 +404,7 @@ ipcMain.handle('clips:delete', async (_e, file) => {
 });
 
 ipcMain.handle('clips:reveal', (_e, file) => {
+  if (!fs.existsSync(file)) return false;
   shell.showItemInFolder(file);
   return true;
 });
