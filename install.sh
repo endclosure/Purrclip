@@ -16,6 +16,118 @@ TMP_DIR=""
 say() { printf '%s\n' "$*"; }
 fail() { say "$*"; exit 1; }
 
+have() {
+  command -v "$1" >/dev/null 2>&1
+}
+
+run_root() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  elif have sudo; then
+    sudo "$@"
+  elif have doas; then
+    doas "$@"
+  else
+    fail "Root access is needed to install packages. Run this script as root or install sudo."
+  fi
+}
+
+detect_pm() {
+  if have pacman; then
+    printf '%s\n' pacman
+  elif have apt-get; then
+    printf '%s\n' apt
+  elif have dnf; then
+    printf '%s\n' dnf
+  elif have zypper; then
+    printf '%s\n' zypper
+  elif have apk; then
+    printf '%s\n' apk
+  elif have xbps-install; then
+    printf '%s\n' xbps
+  fi
+}
+
+apt_updated=0
+
+apt_refresh() {
+  if [ "$apt_updated" -eq 0 ]; then
+    run_root env DEBIAN_FRONTEND=noninteractive apt-get update
+    apt_updated=1
+  fi
+}
+
+install_packages() {
+  [ "$#" -gt 0 ] || return 0
+  say "Installing $*"
+  case "$PM" in
+    pacman)
+      run_root pacman -S --needed --noconfirm "$@"
+      ;;
+    apt)
+      apt_refresh
+      run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+      ;;
+    dnf)
+      run_root dnf install -y "$@"
+      ;;
+    zypper)
+      run_root zypper --non-interactive install "$@"
+      ;;
+    apk)
+      run_root apk add "$@"
+      ;;
+    xbps)
+      run_root xbps-install -Sy "$@"
+      ;;
+    *)
+      fail "No supported package manager found. Install these packages first: $*"
+      ;;
+  esac
+}
+
+install_dependencies() {
+  local missing=()
+  if ! have git; then missing+=(git); fi
+  if ! have node; then missing+=(nodejs); fi
+  if ! have npm; then missing+=(npm); fi
+  if ! have ffmpeg || ! have ffprobe; then missing+=(ffmpeg); fi
+  if ! have curl; then missing+=(curl); fi
+  if [ "${#missing[@]}" -gt 0 ] || ! have gpu-screen-recorder; then
+    PM="$(detect_pm)"
+    [ -n "$PM" ] || fail "No supported package manager found. Install git, nodejs, npm, ffmpeg, curl and gpu-screen-recorder first."
+  fi
+  if [ "${#missing[@]}" -gt 0 ]; then
+    install_packages "${missing[@]}"
+  fi
+  if have gpu-screen-recorder; then
+    return 0
+  fi
+  case "$PM" in
+    apt)
+      apt_refresh
+      if apt-cache show gpu-screen-recorder-cli >/dev/null 2>&1; then
+        install_packages gpu-screen-recorder-cli
+      elif apt-cache show gpu-screen-recorder >/dev/null 2>&1; then
+        install_packages gpu-screen-recorder
+      else
+        fail "gpu-screen-recorder is not in your apt repositories. Add a source for it or install it from source, then run this script again."
+      fi
+      ;;
+    dnf)
+      if dnf list --available gpu-screen-recorder >/dev/null 2>&1; then
+        install_packages gpu-screen-recorder
+      else
+        fail "gpu-screen-recorder is not in your dnf repositories. Enable a source for it or install it from source, then run this script again."
+      fi
+      ;;
+    *)
+      install_packages gpu-screen-recorder
+      ;;
+  esac
+  have gpu-screen-recorder || fail "gpu-screen-recorder did not install. Install it first, then run this script again."
+}
+
 cleanup() {
   if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then rm -rf "$TMP_DIR"; fi
 }
@@ -84,25 +196,13 @@ EOF
   exit 0
 fi
 
+install_dependencies
+
 if [ ! -f "$SRC/src/main.js" ]; then
-  command -v git >/dev/null 2>&1 || fail "git is needed to download PurrClip. Install git first."
   TMP_DIR="$(mktemp -d)"
   say "Downloading PurrClip from GitHub"
   git clone --depth 1 "$REPO_URL" "$TMP_DIR/purrclip" >/dev/null 2>&1 || fail "Could not download PurrClip from GitHub."
   SRC="$TMP_DIR/purrclip"
-fi
-
-if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-  fail "Node.js and npm are needed. Install them first, for example: sudo pacman -S nodejs npm"
-fi
-
-if ! command -v gpu-screen-recorder >/dev/null 2>&1; then
-  say "Note: gpu-screen-recorder is missing. PurrClip needs it to record clips."
-  say "Install it with: sudo pacman -S gpu-screen-recorder"
-fi
-
-if ! command -v ffmpeg >/dev/null 2>&1; then
-  say "Note: ffmpeg is missing. PurrClip needs it for clip thumbnails."
 fi
 
 say "Installing PurrClip to $APP_DIR"
