@@ -19,7 +19,11 @@ function defaultSettings() {
     audio: true,
     saveShortcut: 'Super+F10',
     toggleShortcut: 'Super+-',
-    startOnLaunch: true
+    startOnLaunch: true,
+    clipTwoKills: true,
+    clipThreeKills: true,
+    clipFourKills: true,
+    clipAce: true
   };
 }
 

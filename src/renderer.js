@@ -289,6 +289,10 @@ function renderSettings() {
   $('#fps').value = String(settings.fps ?? 60);
   $('#audio').checked = settings.audio !== false;
   $('#startOnLaunch').checked = settings.startOnLaunch !== false;
+  $('#clipTwoKills').checked = settings.clipTwoKills !== false;
+  $('#clipThreeKills').checked = settings.clipThreeKills !== false;
+  $('#clipFourKills').checked = settings.clipFourKills !== false;
+  $('#clipAce').checked = settings.clipAce !== false;
   $('#saveShortcut').value = settings.saveShortcut || '';
   $('#toggleShortcut').value = settings.toggleShortcut || '';
   const select = $('#monitor');
@@ -396,7 +400,11 @@ function init() {
         fps: Number($('#fps').value),
         monitor: $('#monitor').value,
         audio: $('#audio').checked,
-        startOnLaunch: $('#startOnLaunch').checked
+        startOnLaunch: $('#startOnLaunch').checked,
+        clipTwoKills: $('#clipTwoKills').checked,
+        clipThreeKills: $('#clipThreeKills').checked,
+        clipFourKills: $('#clipFourKills').checked,
+        clipAce: $('#clipAce').checked
       },
       $('#settingsStatus'),
       'Settings saved.'
